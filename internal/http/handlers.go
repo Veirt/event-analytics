@@ -9,6 +9,7 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Event struct {
@@ -23,12 +24,12 @@ type Event struct {
 }
 
 type EventHttpHandler struct {
-	DB *pgx.Conn
+	Pool *pgxpool.Pool
 }
 
-func NewEventHttpHandler(db *pgx.Conn) EventHttpHandler {
+func NewEventHttpHandler(pool *pgxpool.Pool) EventHttpHandler {
 	return EventHttpHandler{
-		DB: db,
+		Pool: pool,
 	}
 }
 
@@ -72,7 +73,7 @@ func (e *EventHttpHandler) IngestEventHandler(c *fiber.Ctx) error {
 		"props":      evt.Props,
 	}
 
-	_, err := e.DB.Exec(context.Background(), query, args)
+	_, err := e.Pool.Exec(context.Background(), query, args)
 	if err != nil {
 		slog.Error(fmt.Sprintf("unable to insert row: %v", err))
 		return errors.New("unable to insert row")
