@@ -2,14 +2,13 @@ package http
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"log/slog"
 	"time"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/veirt/event-analytics/internal/common"
 )
 
 type Event struct {
@@ -38,15 +37,16 @@ func (e *EventHttpHandler) IngestEventHandler(c *fiber.Ctx) error {
 
 	// TODO: return with proper fail json
 	if err := c.BodyParser(evt); err != nil {
-		return err
+		slog.Error("ingest_event: unable to parse body", "err", err)
+		return common.JSONFail(c, fiber.StatusBadRequest, "unable to parse body")
 	}
 
 	if evt.SiteID == "" {
-		return errors.New("site_id is required")
+		return common.JSONFail(c, fiber.StatusBadRequest, "'site_id' is required")
 	}
 
 	if evt.Name == "" {
-		return errors.New("name is required")
+		return common.JSONFail(c, fiber.StatusBadRequest, "'name' is required")
 	}
 
 	now := time.Now().UTC()
@@ -61,7 +61,8 @@ func (e *EventHttpHandler) IngestEventHandler(c *fiber.Ctx) error {
 		evt.Props = make(map[string]any, 0)
 	}
 
-	query := "INSERT INTO events (site_id, user_id, session_id, name, timestamp, url, referrer, props) VALUES (@site_id, @user_id, @session_id, @name, @timestamp, @url, @referrer, @props)"
+	const query = `INSERT INTO events (site_id, user_id, session_id, name, timestamp, url, referrer, props)
+	VALUES (@site_id, @user_id, @session_id, @name, @timestamp, @url, @referrer, @props)`
 	args := pgx.NamedArgs{
 		"site_id":    evt.SiteID,
 		"user_id":    evt.UserID,
@@ -75,8 +76,8 @@ func (e *EventHttpHandler) IngestEventHandler(c *fiber.Ctx) error {
 
 	_, err := e.Pool.Exec(context.Background(), query, args)
 	if err != nil {
-		slog.Error(fmt.Sprintf("unable to insert row: %v", err))
-		return errors.New("unable to insert row")
+		slog.Error("ingest_event: unable to insert row", "err", err)
+		return common.JSONError(c, fiber.StatusInternalServerError, "unable to insert event")
 	}
 
 	slog.Info("ingest_event",
@@ -93,8 +94,8 @@ func (e *EventHttpHandler) IngestEventHandler(c *fiber.Ctx) error {
 	})
 }
 
-func RegisterEventRoutes(router fiber.Router, e *EventHttpHandler) {
+func RegisterEventRoutes(router fiber.Router, h *EventHttpHandler) {
 	r := router.Group("/events")
-	r.Post("/", e.IngestEventHandler)
+	r.Post("/", h.IngestEventHandler)
 
 }
