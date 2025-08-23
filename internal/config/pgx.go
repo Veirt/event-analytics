@@ -21,5 +21,11 @@ func MustNewPool(cfg *viper.Viper) *pgxpool.Pool {
 		os.Exit(1)
 	}
 
+	poolConfig := pool.Config()
+	poolConfig.MinConns = int32(cfg.GetInt("database.min_conns"))
+	poolConfig.MaxConns = int32(cfg.GetInt("database.max_conns"))
+	poolConfig.MaxConnIdleTime = cfg.GetDuration("database.max_conn_idle_time")
+	poolConfig.MaxConnLifetime = cfg.GetDuration("database.max_conn_lifetime")
+
 	return pool
 }
