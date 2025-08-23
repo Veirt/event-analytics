@@ -16,7 +16,7 @@ func NewViper() *viper.Viper {
 	err := config.ReadInConfig()
 
 	if err != nil {
-		slog.Error("error when loading config file", "err", err)
+		slog.Error("viper: error when loading config file", "err", err)
 		os.Exit(1)
 	}
 

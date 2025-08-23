@@ -12,12 +12,12 @@ import (
 func MustNewPool(cfg *viper.Viper) *pgxpool.Pool {
 	pool, err := pgxpool.New(context.Background(), cfg.GetString("database.url"))
 	if err != nil {
-		slog.Error("error when creating database connection pool", "err", err)
+		slog.Error("pgx: error when creating database connection pool", "err", err)
 		os.Exit(1)
 	}
 
 	if err := pool.Ping(context.Background()); err != nil {
-		slog.Error("error when pinging database", "err", err)
+		slog.Error("pgx: error when pinging database", "err", err)
 		os.Exit(1)
 	}
 
