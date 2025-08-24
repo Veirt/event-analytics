@@ -9,5 +9,6 @@ type EventRepository interface {
 }
 
 type AnalyticsRepository interface {
-	GetTopPages(ctx context.Context, query *AnalyticsQuery) ([]PageView, error)
+	GetTopPages(ctx context.Context, query *GetTopPagesQuery) ([]PageView, error)
+	GetActiveUsers(ctx context.Context, query *GetActiveUsersQuery) ([]ActiveUser, error)
 }

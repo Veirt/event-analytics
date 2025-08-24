@@ -19,7 +19,7 @@ func NewAnalyticsUsecase(analyticsRepo domain.AnalyticsRepository) *AnalyticsUse
 }
 
 func (u *AnalyticsUsecase) GetTopPages(ctx context.Context, siteID string, from, to *time.Time) ([]domain.PageView, error) {
-	query := domain.NewAnalyticsQuery(siteID)
+	query := domain.NewGetTopPagesQuery(siteID)
 
 	if from != nil {
 		query.From = from.UTC()
@@ -49,4 +49,36 @@ func (u *AnalyticsUsecase) GetTopPages(ctx context.Context, siteID string, from,
 		"to", query.To)
 
 	return results, nil
+}
+
+func (u *AnalyticsUsecase) GetActiveUsers(ctx context.Context, siteID string, from, to *time.Time, granularity string) ([]domain.ActiveUser, error) {
+	query := domain.NewGetActiveUsersQuery(siteID)
+
+	if from != nil {
+		query.From = from.UTC()
+	}
+	if to != nil {
+		query.To = to.UTC().Add(24 * time.Hour)
+	}
+
+	activeUsers, err := u.analyticsRepo.GetActiveUsers(ctx, query)
+	if err != nil {
+		slog.Error("analytics_usecase: failed to get active users",
+			"site_id", siteID,
+			"from", query.From,
+			"to", query.To,
+			"granularity", granularity,
+			"error", err)
+		return nil, err
+	}
+
+	slog.Info("analytics_usecase: retrieved active users",
+		"site_id", siteID,
+		"count", activeUsers,
+		"from", query.From,
+		"to", query.To,
+		"granularity", granularity)
+
+	return activeUsers, nil
+
 }

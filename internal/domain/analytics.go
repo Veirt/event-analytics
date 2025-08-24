@@ -10,22 +10,44 @@ type PageView struct {
 	Views int64  `json:"views" db:"views"`
 }
 
-type AnalyticsQuery struct {
+type ActiveUser struct {
+	Timestamp   time.Time `json:"ts" db:"ts"`
+	ActiveUsers int64     `json:"active_users" db:"active_users"`
+}
+
+type GetTopPagesQuery struct {
 	SiteID string    `json:"site_id"`
 	From   time.Time `json:"from"`
 	To     time.Time `json:"to"`
 }
 
-func NewAnalyticsQuery(siteID string) *AnalyticsQuery {
+func NewGetTopPagesQuery(siteID string) *GetTopPagesQuery {
 	now := time.Now().UTC()
-	return &AnalyticsQuery{
+	return &GetTopPagesQuery{
 		SiteID: siteID,
 		From:   now.Truncate(24*time.Hour).AddDate(0, 0, -7), // Last 7 days
 		To:     now,
 	}
 }
 
-func (q *AnalyticsQuery) Validate() error {
+type GetActiveUsersQuery struct {
+	SiteID      string    `json:"site_id"`
+	From        time.Time `json:"from"`
+	To          time.Time `json:"to"`
+	Granularity string    `json:"granularity"`
+}
+
+func NewGetActiveUsersQuery(siteID string) *GetActiveUsersQuery {
+	now := time.Now().UTC()
+	return &GetActiveUsersQuery{
+		SiteID:      siteID,
+		From:        now.Truncate(24*time.Hour).AddDate(0, 0, -7), // Last 7 days
+		To:          now,
+		Granularity: "daily",
+	}
+}
+
+func (q *GetTopPagesQuery) Validate() error {
 	if q.SiteID == "" {
 		return NewValidationError("site_id", "site_id is required")
 	}

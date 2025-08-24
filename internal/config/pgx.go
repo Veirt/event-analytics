@@ -22,6 +22,7 @@ func MustNewPool(cfg *viper.Viper) *pgxpool.Pool {
 	}
 
 	poolConfig := pool.Config()
+	poolConfig.ConnConfig.RuntimeParams["TimeZone"] = "UTC"
 	poolConfig.MinConns = int32(cfg.GetInt("database.min_conns"))
 	poolConfig.MaxConns = int32(cfg.GetInt("database.max_conns"))
 	poolConfig.MaxConnIdleTime = cfg.GetDuration("database.max_conn_idle_time")
