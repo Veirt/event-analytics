@@ -32,6 +32,7 @@ func main() {
 		seed       = flag.Int64("seed", 42, "PRNG seed for reproducibility")
 		sitePrefix = flag.String("site_prefix", "site-", "prefix for site IDs (e.g., site-1)")
 		dsn        = flag.String("dsn", os.Getenv("DATABASE_URL"), "Postgres DSN (env DATABASE_URL if empty)")
+		base       = flag.String("base_time", "2025-08-01T00:00:00Z", "fixed base time (RFC3339)")
 		clear      = flag.Bool("truncate", false, "TRUNCATE events before seeding")
 	)
 	flag.Parse()
@@ -59,7 +60,8 @@ func main() {
 	}
 
 	rng := rand.New(rand.NewSource(*seed))
-	now := time.Now().UTC()
+	baseTime, _ := time.Parse(time.RFC3339, *base)
+	now := baseTime.UTC()
 
 	// Catalogs (weighted for a realistic distribution)
 	siteIDs := make([]string, *sitesN)
