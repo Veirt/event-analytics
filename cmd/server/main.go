@@ -17,11 +17,13 @@ func main() {
 
 	middleware.Setup(app)
 
-	pool := config.MustNewPool(cfg)
-	defer pool.Close()
+	writePool := config.MustNewPool(cfg, "database.write_url")
+	readPool := config.MustNewPool(cfg, "database.read_url")
+	defer readPool.Close()
+	defer writePool.Close()
 
-	eventRepo := repository.NewPostgresEventRepository(pool)
-	analyticsRepo := repository.NewPostgresAnalyticsRepository(pool)
+	eventRepo := repository.NewPostgresEventRepository(writePool, readPool)
+	analyticsRepo := repository.NewPostgresAnalyticsRepository(writePool, readPool)
 
 	eventUsecase := usecase.NewEventUsecase(eventRepo)
 	analyticsUsecase := usecase.NewAnalyticsUsecase(analyticsRepo)

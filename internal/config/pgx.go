@@ -9,8 +9,10 @@ import (
 	"github.com/spf13/viper"
 )
 
-func MustNewPool(cfg *viper.Viper) *pgxpool.Pool {
-	pool, err := pgxpool.New(context.Background(), cfg.GetString("database.url"))
+type PoolType int
+
+func MustNewPool(cfg *viper.Viper, cfgKey string) *pgxpool.Pool {
+	pool, err := pgxpool.New(context.Background(), cfg.GetString(cfgKey))
 	if err != nil {
 		slog.Error("pgx: error when creating database connection pool", "err", err)
 		os.Exit(1)

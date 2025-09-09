@@ -1,16 +1,53 @@
 services:
-  db:
+  # primary
+  db-primary:
     image: postgres:17-alpine
-    container_name: event-analytics-postgres
+    container_name: event-analytics-postgres-primary
     restart: always
     ports:
-      - 5432:5432
+      - "5432:5432"
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: event-analytics
     volumes:
-      - event-analytics-pgdata:/var/lib/postgresql/data
+      - event-analytics-pgdata-primary:/var/lib/postgresql/data
+      - ./database/primary/init:/docker-entrypoint-initdb.d
+    command:
+      - postgres
+      - -c
+      - wal_level=replica
+      - -c
+      - max_wal_senders=10
+      - -c
+      - max_replication_slots=10
+      - -c
+      - wal_keep_size=512MB
+      - -c
+      - hot_standby=on
+  # replica
+  db-replica:
+    image: postgres:17-alpine
+    container_name: event-analytics-postgres-replica
+    restart: always
+    depends_on:
+      - db-primary
+    environment:
+      REPL_SLOT: replica1
+      REPL_USER: replicator
+      REPL_PASS: replpass
+      PRIMARY_HOST: db-primary
+      PRIMARY_PORT: "5432"
+    ports:
+      - "5433:5432"
+    entrypoint: ["sh", "/usr/local/bin/bootstrap-replica.sh"]
+    volumes:
+      - event-analytics-pgdata-replica:/var/lib/postgresql/data
+      - ./database/replica/bootstrap.sh:/usr/local/bin/bootstrap-replica.sh:ro
+    command:
+      - postgres
+      - -c
+      - hot_standby=on
   pgadmin:
     image: dpage/pgadmin4
     container_name: event-analytics-pgadmin
@@ -23,5 +60,6 @@ services:
     volumes:
       - event-analytics-pgadmin:/var/lib/pgadmin
 volumes:
-  event-analytics-pgdata:
+  event-analytics-pgdata-primary:
+  event-analytics-pgdata-replica:
   event-analytics-pgadmin:

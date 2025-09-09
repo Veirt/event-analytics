@@ -9,12 +9,14 @@ import (
 )
 
 type PostgresEventRepository struct {
-	pool *pgxpool.Pool
+	writePool *pgxpool.Pool
+	readPool  *pgxpool.Pool
 }
 
-func NewPostgresEventRepository(pool *pgxpool.Pool) *PostgresEventRepository {
+func NewPostgresEventRepository(writePool, readPool *pgxpool.Pool) *PostgresEventRepository {
 	return &PostgresEventRepository{
-		pool: pool,
+		writePool: writePool,
+		readPool:  readPool,
 	}
 }
 
@@ -35,6 +37,6 @@ func (r *PostgresEventRepository) CreateEvent(ctx context.Context, event *domain
 		"props":      event.Props,
 	}
 
-	_, err := r.pool.Exec(ctx, query, args)
+	_, err := r.writePool.Exec(ctx, query, args)
 	return err
 }

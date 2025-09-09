@@ -10,12 +10,14 @@ import (
 )
 
 type PostgresAnalyticsRepository struct {
-	pool *pgxpool.Pool
+	writePool *pgxpool.Pool
+	readPool  *pgxpool.Pool
 }
 
-func NewPostgresAnalyticsRepository(pool *pgxpool.Pool) *PostgresAnalyticsRepository {
+func NewPostgresAnalyticsRepository(writePool, readPool *pgxpool.Pool) *PostgresAnalyticsRepository {
 	return &PostgresAnalyticsRepository{
-		pool: pool,
+		writePool: writePool,
+		readPool:  readPool,
 	}
 }
 
@@ -41,7 +43,7 @@ func (r *PostgresAnalyticsRepository) GetTopPages(ctx context.Context, query *do
 	ctx, cancel := context.WithTimeout(ctx, config.DefaultQueryTimeout)
 	defer cancel()
 
-	rows, err := r.pool.Query(ctx, sqlQuery, args)
+	rows, err := r.readPool.Query(ctx, sqlQuery, args)
 	if err != nil {
 		return nil, err
 	}
@@ -99,7 +101,7 @@ func (r *PostgresAnalyticsRepository) GetActiveUsers(ctx context.Context, query 
 	defer cancel()
 
 	var results []domain.ActiveUser
-	rows, err := r.pool.Query(ctx, sqlQuery, args)
+	rows, err := r.readPool.Query(ctx, sqlQuery, args)
 	if err != nil {
 		return nil, err
 	}
